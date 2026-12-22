@@ -1,0 +1,6 @@
+{
+  "name": "Oficina MTB — Telemetria e Manutenção",
+  "description": "Controle preventivo de manutenção de Mountain Bikes baseado em telemetria real (.FIT e .GPX), com odômetro por componente, semáforo de desgaste e histórico de oficina.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

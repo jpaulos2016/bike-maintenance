@@ -1,0 +1,280 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated rider profile isolated to the owning account.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "Bike": {
+      "title": "Bike",
+      "description": "A bicycle tracked in the workshop with cumulative odometer and elevation.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "model": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": ["MTB Trail", "MTB XC", "Enduro", "Gravel", "Speed"]
+        },
+        "odometerKm": {
+          "type": "number"
+        },
+        "totalElevationM": {
+          "type": "number"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "model", "category", "odometerKm", "totalElevationM", "createdAt", "updatedAt"]
+    },
+    "ComponentItem": {
+      "title": "ComponentItem",
+      "description": "An individual monitored component on a bike with service interval and wear mileage.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bikeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Transmissão", "Suspensão", "Freios", "Rodas/Pneus", "Rolamentos", "Outro"]
+        },
+        "currentKm": {
+          "type": "number"
+        },
+        "intervalKm": {
+          "type": "number"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "lastServiceDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "lastServiceOdometerKm": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "bikeId", "name", "category", "currentKm", "intervalKm", "active", "createdAt", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Imported FIT/GPX ride or manual mileage entry logged against a bike.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bikeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["fit", "gpx", "manual"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "fingerprint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "activityDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "distanceKm": {
+          "type": "number"
+        },
+        "movingTimeSec": {
+          "type": "number"
+        },
+        "elevationGainM": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "bikeId", "source", "title", "fileName", "fingerprint", "activityDate", "distanceKm", "movingTimeSec", "elevationGainM", "createdAt"]
+    },
+    "MaintenanceHistoryEntry": {
+      "title": "MaintenanceHistoryEntry",
+      "description": "Chronological record created when a component service is completed and reset to zero.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bikeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "componentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "componentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "componentCategory": {
+          "type": "string",
+          "enum": ["Transmissão", "Suspensão", "Freios", "Rodas/Pneus", "Rolamentos", "Outro"]
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": ["Limpeza/Ajuste", "Troca de Peça"]
+        },
+        "serviceDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "odometerKm": {
+          "type": "number"
+        },
+        "previousKm": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "costBrl": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "bikeId", "componentId", "componentName", "componentCategory", "serviceType", "serviceDate", "odometerKm", "previousKm", "notes", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private profile document accessible strictly by the authenticated owner."
+    },
+    "/bikes/{bikeId}": {
+      "schema": { "$ref": "#/entities/Bike" },
+      "description": "Top-level bikes owned by individual authenticated users."
+    },
+    "/components/{componentId}": {
+      "schema": { "$ref": "#/entities/ComponentItem" },
+      "description": "Monitored components scoped to ownerId and validated against parent bike ownership."
+    },
+    "/activities_log/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Imported FIT/GPX and manual activity records scoped to ownerId and parent bike."
+    },
+    "/maintenance_history/{entryId}": {
+      "schema": { "$ref": "#/entities/MaintenanceHistoryEntry" },
+      "description": "Immutable service reset records scoped to ownerId and parent bike."
+    }
+  }
+}

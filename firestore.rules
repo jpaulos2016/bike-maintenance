@@ -1,0 +1,215 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function ownsBike(bikeId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/bikes/$(bikeId))
+        && get(/databases/$(database)/documents/bikes/$(bikeId)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() <= 100
+        && (!('email' in data) || (data.email is string && data.email.size() <= 200))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBikeCategory(cat) {
+      return cat in ['MTB Trail', 'MTB XC', 'Enduro', 'Gravel', 'Speed'];
+    }
+
+    function isValidComponentCategory(cat) {
+      return cat in ['Transmissão', 'Suspensão', 'Freios', 'Rodas/Pneus', 'Rolamentos', 'Outro'];
+    }
+
+    function isValidBike(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'model', 'category', 'odometerKm', 'totalElevationM', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'model', 'category', 'odometerKm', 'totalElevationM', 'imageUrl', 'notes', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.model is string && data.model.size() <= 100
+        && data.category is string && isValidBikeCategory(data.category)
+        && data.odometerKm is number && data.odometerKm >= 0 && data.odometerKm <= 1000000
+        && data.totalElevationM is number && data.totalElevationM >= 0 && data.totalElevationM <= 50000000
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 300))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 400))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidComponent(data) {
+      return data.keys().hasAll(['ownerId', 'bikeId', 'name', 'category', 'currentKm', 'intervalKm', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'bikeId', 'name', 'category', 'currentKm', 'intervalKm', 'active', 'lastServiceDate', 'lastServiceOdometerKm', 'notes', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.bikeId is string && isValidId(data.bikeId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.category is string && isValidComponentCategory(data.category)
+        && data.currentKm is number && data.currentKm >= 0 && data.currentKm <= 1000000
+        && data.intervalKm is number && data.intervalKm > 0 && data.intervalKm <= 100000
+        && data.active is bool
+        && (!('lastServiceDate' in data) || (data.lastServiceDate is string && data.lastServiceDate.size() <= 40))
+        && (!('lastServiceOdometerKm' in data) || (data.lastServiceOdometerKm is number && data.lastServiceOdometerKm >= 0 && data.lastServiceOdometerKm <= 1000000))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivity(data) {
+      return data.keys().hasAll(['ownerId', 'bikeId', 'source', 'title', 'fileName', 'fingerprint', 'activityDate', 'distanceKm', 'movingTimeSec', 'elevationGainM', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'bikeId', 'source', 'title', 'fileName', 'fingerprint', 'activityDate', 'distanceKm', 'movingTimeSec', 'elevationGainM', 'createdAt'])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.bikeId is string && isValidId(data.bikeId)
+        && data.source in ['fit', 'gpx', 'manual']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.fileName is string && data.fileName.size() <= 180
+        && data.fingerprint is string && data.fingerprint.size() >= 1 && data.fingerprint.size() <= 180
+        && data.activityDate is string && data.activityDate.size() >= 1 && data.activityDate.size() <= 40
+        && data.distanceKm is number && data.distanceKm > 0 && data.distanceKm <= 5000
+        && data.movingTimeSec is number && data.movingTimeSec >= 0 && data.movingTimeSec <= 604800
+        && data.elevationGainM is number && data.elevationGainM >= 0 && data.elevationGainM <= 50000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMaintenanceEntry(data) {
+      return data.keys().hasAll(['ownerId', 'bikeId', 'componentId', 'componentName', 'componentCategory', 'serviceType', 'serviceDate', 'odometerKm', 'previousKm', 'notes', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'bikeId', 'componentId', 'componentName', 'componentCategory', 'serviceType', 'serviceDate', 'odometerKm', 'previousKm', 'notes', 'costBrl', 'createdAt'])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.bikeId is string && isValidId(data.bikeId)
+        && data.componentId is string && isValidId(data.componentId)
+        && data.componentName is string && data.componentName.size() >= 1 && data.componentName.size() <= 100
+        && data.componentCategory is string && isValidComponentCategory(data.componentCategory)
+        && data.serviceType in ['Limpeza/Ajuste', 'Troca de Peça']
+        && data.serviceDate is string && data.serviceDate.size() >= 1 && data.serviceDate.size() <= 40
+        && data.odometerKm is number && data.odometerKm >= 0 && data.odometerKm <= 1000000
+        && data.previousKm is number && data.previousKm >= 0 && data.previousKm <= 1000000
+        && data.notes is string && data.notes.size() <= 400
+        && (!('costBrl' in data) || (data.costBrl is number && data.costBrl >= 0 && data.costBrl <= 500000))
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+    }
+
+    match /bikes/{bikeId} {
+      allow get: if isValidId(bikeId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(bikeId)
+        && isValidBike(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(bikeId)
+        && isValidBike(incoming())
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'model', 'category', 'imageUrl', 'notes', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['odometerKm', 'totalElevationM', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['odometerKm', 'updatedAt'])
+        );
+      allow delete: if isValidId(bikeId) && isVerifiedUser() && isOwner(existing().ownerId);
+    }
+
+    match /components/{componentId} {
+      allow get: if isValidId(componentId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(componentId)
+        && isValidComponent(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && ownsBike(incoming().bikeId);
+      allow update: if isVerifiedUser()
+        && isValidId(componentId)
+        && isValidComponent(incoming())
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().bikeId == existing().bikeId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'currentKm', 'intervalKm', 'active', 'notes', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'intervalKm', 'active', 'notes', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['currentKm', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['currentKm', 'lastServiceDate', 'lastServiceOdometerKm', 'notes', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['currentKm', 'lastServiceDate', 'lastServiceOdometerKm', 'updatedAt'])
+        );
+      allow delete: if isValidId(componentId) && isVerifiedUser() && isOwner(existing().ownerId);
+    }
+
+    match /activities_log/{activityId} {
+      allow get: if isValidId(activityId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(activityId)
+        && isValidActivity(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && ownsBike(incoming().bikeId);
+      allow delete: if isValidId(activityId) && isVerifiedUser() && isOwner(existing().ownerId);
+    }
+
+    match /maintenance_history/{entryId} {
+      allow get: if isValidId(entryId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(entryId)
+        && isValidMaintenanceEntry(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && ownsBike(incoming().bikeId);
+      allow delete: if isValidId(entryId) && isVerifiedUser() && isOwner(existing().ownerId);
+    }
+  }
+}
